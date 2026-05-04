@@ -1,0 +1,11 @@
+{
+  "domain": "st480",
+  "name": "TECH ST-480 / ST-500 controller",
+  "version": "0.1.0",
+  "config_flow": true,
+  "iot_class": "local_polling",
+  "documentation": "https://github.com/Martin-Humr707/tech_st500",
+  "codeowners": ["@Martin-Humr707"],
+  "requirements": [],
+  "icon": "mdi:fireplace"
+}

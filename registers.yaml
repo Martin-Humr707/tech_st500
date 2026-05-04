@@ -1,0 +1,357 @@
+# TECH ST-480 + ST-500 web module
+# Parsing: regex key/value, supports CSV and concatenated payloads.
+# Missing keys: keep last-known-good (handled in sensor entity).
+
+- key: boiler_state_text
+  gt: "500"
+  name_cs: "Stav kotle"
+  name_en: "Boiler state"
+  unit: null
+  device_class: null
+  state_class: null
+  enum_map: "states_500"
+  value_type: "enum_text"   # náš interní typ, zpracuje sensor.py
+
+- key: boiler_state_raw
+  gt: "500"
+  name_cs: "Stav kotle (raw)"
+  name_en: "Boiler state (raw)"
+  unit: null
+  device_class: null
+  state_class: null
+  value_type: "int"
+
+- key: t_boiler_out
+  gt: "501"
+  name_cs: "Teplota na výstupu kotle"
+  name_en: "Boiler outlet temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+
+- key: t_boiler_setpoint
+  gt: "502"
+  name_cs: "Zadaná teplota na výstupu"
+  name_en: "Boiler setpoint temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 1, offset: 0, signed16: false, round: 0 }
+
+- key: feeder_running
+  gt: "511"
+  name_cs: "Podavač"
+  name_en: "Feeder running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: fan_running
+  gt: "512"
+  name_cs: "Ventilátor 1"
+  name_en: "Fan running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: pump_main_running
+  gt: "513"
+  name_cs: "Oběhové čerpadlo hlavní"
+  name_en: "Main circulation pump running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: pump_boiler_running
+  gt: "515"
+  name_cs: "Oběhové čerpadlo bojler"
+  name_en: "DHW circulation pump running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: fan_percent
+  gt: "531"
+  name_cs: "Ventilátor 1 otáčky"
+  name_en: "Fan speed"
+  unit: "%"
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: controller_type
+  gt: "543"
+  name_cs: "Typ regulátoru"
+  name_en: "Controller type"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: pump_dhw_running
+  gt: "546"
+  name_cs: "Oběhové čerpadlo teplé vody"
+  name_en: "DHW pump running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+  notes: "May return no value if not installed."
+
+- key: pump_floor_running
+  gt: "547"
+  name_cs: "Oběhové čerpadlo podl. topení"
+  name_en: "Floor heating pump running"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: valve_opening_p1
+  gt: "548p1"
+  name_cs: "Otevření ventilu (p1)"
+  name_en: "Valve opening (p1)"
+  unit: "%"
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: flue_gas_temp
+  gt: "559"
+  name_cs: "Teplota spalin"
+  name_en: "Flue gas temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+  notes: "May return no value if not installed."
+
+- key: boiler_mode
+  gt: "581"
+  name_cs: "Režim kotle"
+  name_en: "Boiler mode"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: valve_temp_p1
+  gt: "652p1"
+  name_cs: "Teplota ventilu (p1)"
+  name_en: "Valve temperature (p1)"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+
+- key: dhw_setpoint
+  gt: "654"
+  name_cs: "Nastavení teploty bojleru"
+  name_en: "DHW setpoint temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 1, offset: 0, signed16: false, round: 0 }
+
+- key: clock_minutes
+  gt: "664"
+  name_cs: "Hodiny (minuty dne)"
+  name_en: "Clock (minutes of day)"
+  unit: "min"
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+  notes: "Empirical: minutes since 00:00 (0..~5947)."
+
+- key: weekday
+  gt: "665"
+  name_cs: "Den v týdnu"
+  name_en: "Day of week"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+  notes: "Empirical: 0=Sunday, 6=Saturday."
+
+- key: valve_type_p1
+  gt: "668p1"
+  name_cs: "Typ ventilu (p1)"
+  name_en: "Valve type (p1)"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: dhw_temp
+  gt: "742"
+  name_cs: "Teplota bojleru / vratné vody"
+  name_en: "DHW / return water temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+
+- key: valve_setpoint_p1
+  gt: "759p1"
+  name_cs: "Nastavení teploty ventilu (p1)"
+  name_en: "Valve setpoint (p1)"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+  notes: "May change automatically with weather-compensation control."
+
+- key: valve_active_p1
+  gt: "760p1"
+  name_cs: "Ventil aktivní (p1)"
+  name_en: "Valve active (p1)"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: t_outdoor
+  gt: "761"
+  name_cs: "Externí venkovní teplota"
+  name_en: "Outdoor temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: true, round: 1 }
+
+- key: room_drop
+  gt: "764"
+  name_cs: "Pokojový pokles"
+  name_en: "Room drop"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 1, offset: 0, signed16: true, round: 0 }
+  notes: "Signed16: e.g. 65526 => -10."
+
+- key: unknown_790
+  gt: "790"
+  name_cs: "Unknown register 790"
+  name_en: "Unknown register 790"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: unknown_791
+  gt: "791"
+  name_cs: "Unknown register 791"
+  name_en: "Unknown register 791"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: unknown_806
+  gt: "806"
+  name_cs: "Unknown register 806"
+  name_en: "Unknown register 806"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: unknown_808
+  gt: "808"
+  name_cs: "Unknown register 808"
+  name_en: "Unknown register 808"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: unknown_814
+  gt: "814"
+  name_cs: "Unknown register 814"
+  name_en: "Unknown register 814"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+# Special: gt=826 returns concatenated keys for multiple ports (p1/p2/p3)
+# We request source_gt=826, then read 826p1 (and could later add p2/p3 easily).
+- key: valve_opening_alt_p1
+  gt: "826p1"
+  source_gt: "826"
+  name_cs: "Ventil - otevření (p1) [alt]"
+  name_en: "Valve opening (p1) [alt]"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: unknown_827p1
+  gt: "827p1"
+  name_cs: "Unknown register 827p1"
+  name_en: "Unknown register 827p1"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: fuel_level_percent
+  gt: "873"
+  name_cs: "Stav paliva"
+  name_en: "Fuel level"
+  unit: "%"
+  device_class: battery
+  state_class: measurement
+  transform: { type: scale, div: 512, offset: 0, signed16: false, round: 0 }
+
+- key: heating_time_days
+  gt: "874"
+  name_cs: "Zbývající čas topení"
+  name_en: "Remaining heating time"
+  unit: "d"
+  device_class: duration
+  state_class: measurement
+  transform: { type: scale, div: 24, offset: 0, signed16: false, round: 2 }
+  notes: "Empirical: register value is hours."
+
+- key: t_feeder
+  gt: "880"
+  name_cs: "Teplota podavače"
+  name_en: "Feeder temperature"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+
+- key: unknown_887
+  gt: "887"
+  name_cs: "Unknown register 887"
+  name_en: "Unknown register 887"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
+
+- key: valve_temp_drop_p1
+  gt: "898p1"
+  name_cs: "Snížení teploty ventilu při poklesu (p1)"
+  name_en: "Valve temperature drop on setback (p1)"
+  unit: "°C"
+  device_class: temperature
+  state_class: measurement
+  transform: { type: scale, div: 1, offset: 0, signed16: true, round: 0 }
+  notes: "Signed16: e.g. 65521 => -15."
+
+- key: unknown_903
+  gt: "903"
+  name_cs: "Unknown register 903"
+  name_en: "Unknown register 903"
+  unit: ""
+  device_class: null
+  state_class: measurement
+  transform: { type: raw }
