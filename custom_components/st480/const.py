@@ -23,7 +23,7 @@ PAIR_REGEX = r"(\d+(?:p\d+)?)_(-?\d+?)(?=\d{3}p\d+_|\D|$)"
 # --- coal tracking ---
 GT_FEEDER = "511"
 GT_FUEL = "873"
-FUEL_FULL_RAW = 51200  # 100 % (register is percent * 512)
+FUEL_PERCENT_SHIFT = 9  # percent in the upper 7 bits, kilograms in the lower 9
 
 # These are set in the controller's service menu and cannot be read from it.
 CONF_COAL_SPAN = "coal_span_kg"  # coal between controller "full" and "empty"
@@ -34,3 +34,12 @@ DEFAULT_COAL_SPAN = 225.0
 DEFAULT_COAL_RESERVE = 25.0
 DEFAULT_BUCKET = 20.0
 DEFAULT_REFILL_LEAD = 24.0
+
+# --- control ---
+CONF_ALLOW_WRITE = "allow_write"
+CONF_ADMIN_USERNAME = "admin_username"
+CONF_ADMIN_PASSWORD = "admin_password"
+
+# The only registers that are ever written -> register with their limits
+# (maximum in the high byte, minimum in the low byte)
+WRITABLE = {"502": "790", "654": "791", "759p1": "827p1"}

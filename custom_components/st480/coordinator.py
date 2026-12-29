@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import datetime, timedelta
 
+import aiohttp
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -17,15 +20,18 @@ from .coal import BeforeFullError, CoalSettings, CoalTracker, FutureError
 from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
-    FUEL_FULL_RAW,
+    FUEL_PERCENT_SHIFT,
     GT_FEEDER,
     GT_FUEL,
     STALE_AFTER,
+    WRITABLE,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 SAVE_DELAY = 300  # seconds
+VERIFY_READS = 8
+VERIFY_DELAY = 2  # seconds
 FORM_REFRESH = timedelta(minutes=30)
 FORM_KEEP = timedelta(hours=2)
 
@@ -83,6 +89,7 @@ class ST480Coordinator(DataUpdateCoordinator[dict[str, str]]):
         self._store: Store[dict] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.coal")
         self.coal: CoalTracker
         self.form = CoalForm()
+        self._write_lock = asyncio.Lock()
 
     async def async_load_coal(self, settings: CoalSettings) -> None:
         self.coal = CoalTracker(settings, await self._store.async_load())
@@ -93,12 +100,53 @@ class ST480Coordinator(DataUpdateCoordinator[dict[str, str]]):
     def _track_coal(self, fresh: dict[str, str]) -> None:
         fuel, feeder = fresh.get(GT_FUEL), fresh.get(GT_FEEDER)
         self.coal.process(
-            None if fuel is None else int(fuel) / FUEL_FULL_RAW,
+            None if fuel is None else (int(fuel) >> FUEL_PERCENT_SHIFT) / 100,
             None if feeder is None else int(feeder) != 0,
             dt_util.utcnow().timestamp(),
             dt_util.now().date(),
         )
         self._store.async_delay_save(self.coal.as_dict, SAVE_DELAY)
+
+    def limits(self, gt: str) -> tuple[int, int] | None:
+        """Lowest and highest setpoint the controller itself allows."""
+        packed = (self.data or {}).get(WRITABLE[gt])
+        if packed is None:
+            return None
+        low, high = int(packed) & 0xFF, int(packed) >> 8 & 0xFF
+        return (low, high) if low < high else None
+
+    async def async_write_setpoint(self, gt: str, value: float) -> None:
+        """Write a whitelisted setpoint and check that the controller took it."""
+        limits = self.limits(gt)
+        target = int(value)
+        if limits is None or target != value or not limits[0] <= target <= limits[1]:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_out_of_range"
+            )
+        async with self._write_lock:
+            if (self.data or {}).get(gt) == str(target):
+                return
+            try:
+                await self.api.write(self._session, gt, target)
+            except aiohttp.ClientResponseError as err:
+                key = "write_denied" if err.status in (401, 403) else "write_failed"
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key) from err
+            except (aiohttp.ClientError, TimeoutError) as err:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="write_failed"
+                ) from err
+            for _ in range(VERIFY_READS):
+                await asyncio.sleep(VERIFY_DELAY)
+                try:
+                    answer = parse_pairs(await self.api.post(self._session, gt))
+                except (aiohttp.ClientError, TimeoutError):
+                    continue
+                if answer.get(gt) == str(target):
+                    await self.async_request_refresh()
+                    return
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="write_not_confirmed"
+            )
 
     async def async_add_coal(self, kg: float, when: datetime | None = None) -> None:
         """Record coal added to the hopper without confirming "full"."""

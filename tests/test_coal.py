@@ -171,3 +171,9 @@ def test_state_survives_restart():
     assert restored.remaining == s.t.remaining
     assert restored.rate == s.t.rate
     assert restored.kg_per_feeder_second == s.t.kg_per_feeder_second
+
+
+def test_reserve_counts_down_even_before_anything_is_learnt():
+    s = Sim(level=0.0)  # installed while the controller already says "empty"
+    s.run(5)
+    assert s.t.remaining == pytest.approx(20, abs=0.5)

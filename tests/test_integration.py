@@ -8,7 +8,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -24,7 +24,7 @@ DATA = {
     "scan_interval": 5,
     "outdoor_temp_offset": 0.0,
 }
-FULL = "500_2,501_690,511_1,761_65526,873_25600,874_36,826p1_40826p2_0"
+FULL = "500_2,501_690,511_1,761_65526,873_25712,874_36,502_73,790_20525,654_51,791_15400,759p1_41,827p1_25354,664_3129,826p1_40826p2_0"
 POST = "custom_components.st480.api.ST480Api.post"
 CLOCK = "custom_components.st480.coordinator.time.monotonic"
 
@@ -45,7 +45,8 @@ async def _setup(hass, options=None, text=FULL):
 
 def _state(hass, key):
     gt = {"fuel_level_percent": "873", "t_outdoor": "761", "boiler_state_text": "500",
-          "t_boiler_out": "501", "flue_gas_temp": "559", "valve_opening_alt_p1": "826p1"}[key]
+          "t_boiler_out": "501", "flue_gas_temp": "559", "valve_opening_alt_p1": "826p1", "fuel_controller_kg": "873",
+          "valve_setpoint_p1": "759p1", "clock_minutes": "664"}[key]
     eid = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, f"{HOST}_{gt}_{key}")
     assert eid, f"unique_id of {key} changed"
     return hass.states.get(eid)
@@ -67,6 +68,9 @@ async def test_values(hass):
     assert _state(hass, "t_boiler_out").state == "69.0"
     assert _state(hass, "t_outdoor").state == "-1.0"
     assert _state(hass, "valve_opening_alt_p1").state == "40"
+    assert _state(hass, "fuel_controller_kg").state == "112"
+    assert _state(hass, "valve_setpoint_p1").state == "41"
+    assert _state(hass, "clock_minutes").state == str(12 * 60 + 57)
     fuel = _state(hass, "fuel_level_percent")
     assert fuel.state == "50"
     assert "device_class" not in fuel.attributes
@@ -215,3 +219,83 @@ async def test_coal_failure_keeps_boiler_sensors(hass, caplog):
         await coord.async_refresh()
     assert coord.last_update_success
     caplog.clear()
+
+
+WRITE = "custom_components.st480.api.ST480Api.write"
+DELAY = "custom_components.st480.coordinator.VERIFY_DELAY"
+
+
+async def _set(hass, key, value):
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": _coal(hass, "number", key), "value": value},
+        blocking=True,
+    )
+
+
+async def test_no_control_unless_allowed(hass):
+    await _setup(hass)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("number", DOMAIN, f"{HOST}_set_boiler") is None
+
+
+async def test_setpoints(hass):
+    entry = await _setup(hass, {"allow_write": True})
+    for key, value, low, high in (
+        ("set_boiler", "73", 45, 80), ("set_dhw", "51", 40, 60), ("set_valve_p1", "41", 10, 99)
+    ):
+        state = hass.states.get(_coal(hass, "number", key))
+        assert (state.state, state.attributes["min"], state.attributes["max"]) == (value, low, high)
+
+    changed = FULL.replace("654_51", "654_52")
+    with patch(DELAY, 0), patch(WRITE) as write, patch(POST, return_value=changed):
+        await _set(hass, "set_dhw", 52)
+        await hass.data[DOMAIN][entry.entry_id].async_refresh()
+        await hass.async_block_till_done()
+        assert write.call_args.args[1:] == ("654", 52)
+        await _set(hass, "set_dhw", 52)  # nothing to change, nothing sent
+        assert write.call_count == 1
+    assert hass.states.get(_coal(hass, "number", "set_dhw")).state == "52"
+
+
+async def test_setpoint_rejected(hass):
+    entry = await _setup(hass, {"allow_write": True})
+    coord = hass.data[DOMAIN][entry.entry_id]
+    with patch(DELAY, 0), patch(WRITE) as write, patch(POST, return_value=FULL):
+        with pytest.raises(ServiceValidationError):
+            await _set(hass, "set_boiler", 81)
+        with pytest.raises(ServiceValidationError):
+            await coord.async_write_setpoint("502", 44)
+        with pytest.raises(KeyError):
+            await coord.async_write_setpoint("648", 1)
+        assert write.call_count == 0
+        with pytest.raises(HomeAssistantError):  # controller keeps the old value
+            await _set(hass, "set_boiler", 70)
+
+
+async def test_write_request(hass, aioclient_mock):
+    url = f"http://{HOST}/admin/cgi-bin/edition.cgi"
+    aioclient_mock.post(url, text="")
+    entry = await _setup(
+        hass, {"allow_write": True, "admin_username": "admin", "admin_password": "y"}
+    )
+    coord = hass.data[DOMAIN][entry.entry_id]
+    await coord.api.write(coord._session, "502", 70)
+    method, called, data, _ = aioclient_mock.mock_calls[0]
+    assert (method, str(called), data) == ("POST", url, "st=502_70")
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(url, status=401)
+    with pytest.raises(HomeAssistantError) as err:
+        await coord.async_write_setpoint("502", 70)
+    assert err.value.translation_key == "write_denied"
+
+
+async def test_password_kept_when_left_empty(hass):
+    entry = await _setup(hass, {"admin_username": "admin", "admin_password": "y"})
+    with patch(POST, return_value=FULL):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        assert "y" not in [k.default() for k in flow["data_schema"].schema if callable(k.default)]
+        await hass.config_entries.options.async_configure(
+            flow["flow_id"], {"allow_write": True, "admin_username": "admin"}
+        )
+        await hass.async_block_till_done()
+    assert entry.options["admin_password"] == "y"

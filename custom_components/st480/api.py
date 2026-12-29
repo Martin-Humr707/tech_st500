@@ -23,6 +23,15 @@ def apply_transform(raw: str | None, t: dict) -> float | int | str | None:
     if t.get("type") == "raw" or not t:
         return raw
 
+    if t.get("type") in ("clock", "bits"):
+        try:
+            packed = int(raw)
+        except ValueError:
+            return None
+        if t["type"] == "clock":  # hour and minute bytes -> minutes since midnight
+            return (packed >> 8 & 0xFF) * 60 + (packed & 0xFF)
+        return packed >> t["shift"] & t["mask"]
+
     if t.get("type") != "scale":
         return raw
 
@@ -54,6 +63,9 @@ class ST480Api:
     username: str
     password: str
     timeout_s: int = 8
+    # the web module may want another login for changes
+    admin_username: str | None = None
+    admin_password: str | None = None
 
     def url(self, gt: str) -> str:
         return f"http://{self.host}/user/cgi-bin/edition.cgi?gt={gt}"
@@ -68,3 +80,17 @@ class ST480Api:
         ) as resp:
             resp.raise_for_status()
             return (await resp.text(errors="ignore")).strip()
+
+    async def write(self, session: aiohttp.ClientSession, gt: str, value: int) -> None:
+        """Send a setpoint the way the module's own web page does."""
+        async with session.post(
+            f"http://{self.host}/admin/cgi-bin/edition.cgi",
+            data=f"st={gt}_{value}",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            auth=aiohttp.BasicAuth(
+                self.admin_username or self.username,
+                self.admin_password or self.password,
+            ),
+            timeout=aiohttp.ClientTimeout(total=self.timeout_s),
+        ) as resp:
+            resp.raise_for_status()

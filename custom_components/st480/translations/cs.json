@@ -30,7 +30,10 @@
           "coal_span_kg": "Uhlí mezi „plno“ a „prázdno“ na regulátoru (kg)",
           "coal_reserve_kg": "Rezerva při „prázdno“ na regulátoru (kg)",
           "bucket_kg": "Uhlí v jednom kýblu (kg)",
-          "refill_lead_hours": "Kolik hodin před rezervou hlásit „Brzy přiložit“"
+          "refill_lead_hours": "Kolik hodin před rezervou hlásit „Brzy přiložit“",
+          "allow_write": "Povolit změnu teplot z Home Assistantu",
+          "admin_username": "Jméno pro změny (pokud je jiné)",
+          "admin_password": "Heslo pro změny (prázdné = beze změny)"
         }
       }
     }
@@ -79,6 +82,15 @@
     "number": {
       "coal_add_amount": {
         "name": "Přiloženo uhlí"
+      },
+      "set_boiler": {
+        "name": "Nastavit teplotu kotle"
+      },
+      "set_dhw": {
+        "name": "Nastavit teplotu bojleru"
+      },
+      "set_valve_p1": {
+        "name": "Nastavit teplotu ventilu"
       }
     },
     "datetime": {
@@ -110,6 +122,18 @@
     },
     "coal_one_boiler": {
       "message": "Musí být nastavený a spuštěný právě jeden kotel."
+    },
+    "write_out_of_range": {
+      "message": "Hodnota je mimo meze nastavené v regulátoru, nebo je zatím neznáme."
+    },
+    "write_denied": {
+      "message": "Modul odmítl přihlášení pro změny. Zadej přihlášení správce v nastavení integrace."
+    },
+    "write_failed": {
+      "message": "Změnu se nepodařilo odeslat do modulu."
+    },
+    "write_not_confirmed": {
+      "message": "Změna byla odeslána, ale regulátor ji nepotvrdil. Zkontroluj hodnotu na regulátoru."
     }
   },
   "services": {

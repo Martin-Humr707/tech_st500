@@ -108,6 +108,14 @@ Set these under **Configure**, they cannot be read from the controller:
 
 ---
 
+## Changing temperatures
+
+Off by default. Turn on **Allow changing temperatures** under **Configure** to get the boiler, DHW and valve setpoints as editable numbers. Nothing else is ever written. Limits are read from the controller, and every change is read back to confirm it.
+
+If the web module uses another login for changes, enter it in the same dialog.
+
+---
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).

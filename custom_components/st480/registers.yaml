@@ -165,8 +165,8 @@
   unit: "min"
   device_class: null
   state_class: measurement
-  transform: { type: raw }
-  notes: "Empirical: minutes since 00:00 (0..~5947)."
+  transform: { type: clock }
+  notes: "Hour in the high byte, minute in the low byte."
 
 - key: weekday
   gt: "665"
@@ -203,7 +203,7 @@
   unit: "°C"
   device_class: temperature
   state_class: measurement
-  transform: { type: scale, div: 10, offset: 0, signed16: false, round: 1 }
+  transform: { type: scale, div: 1, offset: 0, signed16: true, round: 0 }
   notes: "May change automatically with weather-compensation control."
 
 - key: valve_active_p1
@@ -236,8 +236,8 @@
 
 - key: unknown_790
   gt: "790"
-  name_cs: "Unknown register 790"
-  name_en: "Unknown register 790"
+  name_cs: "Meze zadané teploty kotle (raw)"
+  name_en: "Boiler setpoint limits (raw)"
   unit: ""
   device_class: null
   state_class: measurement
@@ -245,8 +245,8 @@
 
 - key: unknown_791
   gt: "791"
-  name_cs: "Unknown register 791"
-  name_en: "Unknown register 791"
+  name_cs: "Meze zadané teploty bojleru (raw)"
+  name_en: "DHW setpoint limits (raw)"
   unit: ""
   device_class: null
   state_class: measurement
@@ -254,8 +254,8 @@
 
 - key: unknown_806
   gt: "806"
-  name_cs: "Unknown register 806"
-  name_en: "Unknown register 806"
+  name_cs: "Přídavné čerpadlo"
+  name_en: "Additional pump running"
   unit: ""
   device_class: null
   state_class: measurement
@@ -263,8 +263,8 @@
 
 - key: unknown_808
   gt: "808"
-  name_cs: "Unknown register 808"
-  name_en: "Unknown register 808"
+  name_cs: "Typ přídavného čerpadla"
+  name_en: "Additional pump type"
   unit: ""
   device_class: null
   state_class: measurement
@@ -293,8 +293,8 @@
 
 - key: unknown_827p1
   gt: "827p1"
-  name_cs: "Unknown register 827p1"
-  name_en: "Unknown register 827p1"
+  name_cs: "Meze zadané teploty ventilu (p1) (raw)"
+  name_en: "Valve setpoint limits (p1) (raw)"
   unit: ""
   device_class: null
   state_class: measurement
@@ -308,7 +308,17 @@
   device_class: null
   icon: "mdi:storage-tank"
   state_class: measurement
-  transform: { type: scale, div: 512, offset: 0, signed16: false, round: 0 }
+  transform: { type: bits, shift: 9, mask: 127 }
+
+- key: fuel_controller_kg
+  gt: "873"
+  name_cs: "Palivo podle regulátoru"
+  name_en: "Fuel according to controller"
+  unit: "kg"
+  device_class: weight
+  state_class: measurement
+  icon: "mdi:storage-tank"
+  transform: { type: bits, shift: 0, mask: 511 }
 
 - key: heating_time_days
   gt: "874"

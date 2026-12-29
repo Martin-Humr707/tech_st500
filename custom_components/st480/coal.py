@@ -21,6 +21,7 @@ CONFIRM_READS = 3  # ... by this many consecutive readings
 FULL_LEVEL = 0.98
 MAX_GAP = 60.0  # seconds between readings after which the feeder was not observed
 LEARN_MIN_KG = 5.0
+ASSUMED_RATE = 1.0  # kg/h below 0 % until the real rate is known
 LEARN_MAX_KG = 100.0
 SAMPLE_EVERY = 600.0
 RATE_WINDOW = 24 * 3600.0
@@ -107,7 +108,7 @@ class CoalTracker:
         if feeder is not None and per_second is not None:
             burnt = elapsed * per_second if feeder else 0.0
         else:
-            burnt = elapsed / 3600 * (self.rate or 0.0)
+            burnt = elapsed / 3600 * (ASSUMED_RATE if self.rate is None else self.rate)
         self.below += burnt
         self._consume(burnt, day)
 
