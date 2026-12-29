@@ -22,7 +22,6 @@ class ST480Sensor(CoordinatorEntity[ST480Coordinator], SensorEntity):
         self._transform = reg.get("transform", {"type": "raw"})
         self._value_type = reg.get("value_type")
         self._enum_map = reg.get("enum_map")
-        self._last_good = None
 
         self._attr_name = reg.get("name_en") or reg.get("name_cs") or str(self._gt)
         self._attr_unique_id = f"{coordinator.api.host}_{self._gt}_{reg.get('key', self._gt)}"
@@ -35,9 +34,7 @@ class ST480Sensor(CoordinatorEntity[ST480Coordinator], SensorEntity):
     @property
     def available(self) -> bool:
         raw = self.coordinator.data.get(self._gt) if self.coordinator.data else None
-        return bool(getattr(self.coordinator, "last_update_success", False)) and (
-            raw is not None or self._last_good is not None
-        )
+        return super().available and raw is not None
 
     def _render_enum_text(self, raw):
         try:
@@ -111,8 +108,4 @@ class ST480Sensor(CoordinatorEntity[ST480Coordinator], SensorEntity):
             if offset:
                 out = round(float(out) + offset, 1)
 
-        if out is None:
-            return self._last_good
-
-        self._last_good = out
         return out

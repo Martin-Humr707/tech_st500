@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TECH ST-480 / ST-500",
+        "description": "Zadej adresu a přihlášení k webovému modulu ST-500.",
+        "data": {
+          "host": "IP adresa",
+          "username": "Uživatelské jméno",
+          "password": "Heslo",
+          "scan_interval": "Interval čtení (sekundy)",
+          "outdoor_temp_offset": "Korekce venkovní teploty (°C)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nelze se připojit. Zkontroluj adresu, jméno a heslo."
+    },
+    "abort": {
+      "already_configured": "Tento regulátor už je nastavený."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení",
+        "data": {
+          "scan_interval": "Interval čtení (sekundy)",
+          "outdoor_temp_offset": "Korekce venkovní teploty (°C)"
+        }
+      }
+    }
+  }
+}

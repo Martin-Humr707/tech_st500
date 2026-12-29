@@ -1,10 +1,12 @@
 from __future__ import annotations
+import logging
+
 import voluptuous as vol
-import aiohttp
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry, OptionsFlow
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
     DOMAIN,
@@ -13,26 +15,30 @@ from .const import (
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
     CONF_OUTDOOR_TEMP_OFFSET,
     DEFAULT_OUTDOOR_TEMP_OFFSET,
 )
-from .api import ST480Api
+from .api import ST480Api, parse_pairs
+
+_LOGGER = logging.getLogger(__name__)
+
+SCAN_INTERVAL = vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL))
 
 STEP_USER = vol.Schema({
     vol.Required(CONF_HOST): str,
     vol.Required(CONF_USERNAME): str,
     vol.Required(CONF_PASSWORD): str,
-    vol.Optional(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): int,
+    vol.Optional(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): SCAN_INTERVAL,
     vol.Optional(CONF_OUTDOOR_TEMP_OFFSET, default=DEFAULT_OUTDOOR_TEMP_OFFSET): vol.Coerce(float),
 })
 
 
 async def _test_connection(hass: HomeAssistant, host: str, user: str, pwd: str) -> None:
     api = ST480Api(host, user, pwd)
-    async with aiohttp.ClientSession() as s:
-        txt = await api.post(s, "500")
-        if not txt:
-            raise ValueError("Empty response")
+    txt = await api.post(async_get_clientsession(hass), "500")
+    if not parse_pairs(txt):
+        raise ValueError("Empty or unexpected response")
 
 
 class ST480ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -41,6 +47,7 @@ class ST480ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
+            self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
             try:
                 await _test_connection(
                     self.hass,
@@ -52,7 +59,8 @@ class ST480ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     title=f"ST-480 {user_input[CONF_HOST]}",
                     data=user_input,
                 )
-            except Exception:
+            except Exception as err:  # any failure means the module is unusable
+                _LOGGER.warning("Cannot connect to ST-500 module: %s", err)
                 errors["base"] = "cannot_connect"
 
         return self.async_show_form(step_id="user", data_schema=STEP_USER, errors=errors)
@@ -60,29 +68,26 @@ class ST480ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        return ST480OptionsFlow(config_entry)
+        return ST480OptionsFlow()
 
 
 class ST480OptionsFlow(OptionsFlow):
-    def __init__(self, config_entry: ConfigEntry) -> None:
-        self._config_entry = config_entry
-
     async def async_step_init(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="", data=user_input)
 
         # current value: options override data
-        current_offset = self._config_entry.options.get(
+        current_offset = self.config_entry.options.get(
             CONF_OUTDOOR_TEMP_OFFSET,
-            self._config_entry.data.get(CONF_OUTDOOR_TEMP_OFFSET, DEFAULT_OUTDOOR_TEMP_OFFSET),
+            self.config_entry.data.get(CONF_OUTDOOR_TEMP_OFFSET, DEFAULT_OUTDOOR_TEMP_OFFSET),
         )
-        current_interval = self._config_entry.options.get(
+        current_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL,
-            self._config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            self.config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         )
 
         schema = vol.Schema({
-            vol.Optional(CONF_SCAN_INTERVAL, default=current_interval): int,
+            vol.Optional(CONF_SCAN_INTERVAL, default=current_interval): SCAN_INTERVAL,
             vol.Optional(CONF_OUTDOOR_TEMP_OFFSET, default=current_offset): vol.Coerce(float),
         })
 

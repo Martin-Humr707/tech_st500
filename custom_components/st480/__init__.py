@@ -34,7 +34,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     host = entry.data[CONF_HOST]
     user = entry.data[CONF_USERNAME]
     pwd = entry.data[CONF_PASSWORD]
-    interval = entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+    # options (Configure dialog) take priority over initial data
+    interval = entry.options.get(
+        CONF_SCAN_INTERVAL,
+        entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+    )
 
     api = ST480Api(host, user, pwd)
 
@@ -49,7 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     seen = set()
     request_gts = [x for x in request_gts if not (x in seen or seen.add(x))]
 
-    coord = ST480Coordinator(hass, api, interval, request_gts)
+    coord = ST480Coordinator(hass, entry, api, interval, request_gts)
 
     # store parsed config on coordinator
     coord.regs = regs
@@ -78,6 +82,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    coord: ST480Coordinator = hass.data[DOMAIN].pop(entry.entry_id)
-    await coord.async_shutdown()
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        hass.data[DOMAIN].pop(entry.entry_id)
+    return unloaded
