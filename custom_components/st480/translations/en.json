@@ -30,7 +30,10 @@
           "coal_span_kg": "Coal between controller \"full\" and \"empty\" (kg)",
           "coal_reserve_kg": "Coal left at controller \"empty\" (kg)",
           "bucket_kg": "Coal in one bucket (kg)",
-          "refill_lead_hours": "Announce refill this many hours before the reserve"
+          "refill_lead_hours": "Announce refill this many hours before the reserve",
+          "allow_write": "Allow changing temperatures from Home Assistant",
+          "admin_username": "Username for changes (if different)",
+          "admin_password": "Password for changes (empty = keep)"
         }
       }
     }
@@ -79,6 +82,15 @@
     "number": {
       "coal_add_amount": {
         "name": "Coal added"
+      },
+      "set_boiler": {
+        "name": "Set boiler temperature"
+      },
+      "set_dhw": {
+        "name": "Set DHW temperature"
+      },
+      "set_valve_p1": {
+        "name": "Set valve temperature"
       }
     },
     "datetime": {
@@ -110,6 +122,18 @@
     },
     "coal_one_boiler": {
       "message": "Exactly one boiler must be set up and running."
+    },
+    "write_out_of_range": {
+      "message": "The value is outside the limits set in the controller, or they are not known yet."
+    },
+    "write_denied": {
+      "message": "The module refused the login for changes. Enter the admin login under Configure."
+    },
+    "write_failed": {
+      "message": "The change could not be sent to the module."
+    },
+    "write_not_confirmed": {
+      "message": "The change was sent, but the controller did not confirm it. Check the value on the controller."
     }
   },
   "services": {

@@ -20,6 +20,8 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     CONF_OUTDOOR_TEMP_OFFSET,
     DEFAULT_OUTDOOR_TEMP_OFFSET,
+    CONF_ADMIN_PASSWORD,
+    CONF_ADMIN_USERNAME,
     CONF_BUCKET,
     CONF_COAL_RESERVE,
     CONF_COAL_SPAN,
@@ -79,7 +81,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
     )
 
-    api = ST480Api(host, user, pwd)
+    api = ST480Api(
+        host,
+        user,
+        pwd,
+        admin_username=entry.options.get(CONF_ADMIN_USERNAME),
+        admin_password=entry.options.get(CONF_ADMIN_PASSWORD),
+    )
 
     regs = await _load_yaml(hass, "registers.yaml")
     states_500 = await _load_yaml(hass, "states_500.yaml")

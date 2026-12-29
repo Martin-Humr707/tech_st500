@@ -7,6 +7,7 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.config_entries import ConfigEntry, OptionsFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .const import (
     DOMAIN,
@@ -18,6 +19,9 @@ from .const import (
     MIN_SCAN_INTERVAL,
     CONF_OUTDOOR_TEMP_OFFSET,
     DEFAULT_OUTDOOR_TEMP_OFFSET,
+    CONF_ADMIN_PASSWORD,
+    CONF_ADMIN_USERNAME,
+    CONF_ALLOW_WRITE,
     CONF_BUCKET,
     CONF_COAL_RESERVE,
     CONF_COAL_SPAN,
@@ -88,7 +92,13 @@ class ST480ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 class ST480OptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input=None):
+        options = self.config_entry.options
         if user_input is not None:
+            # the stored password is never shown, so an empty field means "keep it"
+            if not user_input.get(CONF_ADMIN_PASSWORD):
+                user_input.pop(CONF_ADMIN_PASSWORD, None)
+                if user_input.get(CONF_ADMIN_USERNAME) and options.get(CONF_ADMIN_PASSWORD):
+                    user_input[CONF_ADMIN_PASSWORD] = options[CONF_ADMIN_PASSWORD]
             return self.async_create_entry(title="", data=user_input)
 
         # current value: options override data
@@ -110,6 +120,14 @@ class ST480OptionsFlow(OptionsFlow):
                 )
                 for key, (default, minimum) in COAL_OPTIONS.items()
             },
+            vol.Optional(CONF_ALLOW_WRITE, default=options.get(CONF_ALLOW_WRITE, False)): bool,
+            vol.Optional(
+                CONF_ADMIN_USERNAME,
+                description={"suggested_value": options.get(CONF_ADMIN_USERNAME)},
+            ): str,
+            vol.Optional(CONF_ADMIN_PASSWORD): TextSelector(
+                TextSelectorConfig(type=TextSelectorType.PASSWORD)
+            ),
         })
 
         return self.async_show_form(step_id="init", data_schema=schema)
