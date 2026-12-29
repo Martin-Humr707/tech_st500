@@ -12,7 +12,7 @@ Custom integration for Home Assistant to monitor **TECH ST-480** and **ST-500** 
 
 - Real-time monitoring of boiler state, temperatures, pumps, fans and valves
 - Automatic sensor discovery based on register definitions
-- Last-known-good value retention when a register is temporarily unavailable
+- Short gaps in register data are bridged with the last value (up to 5 minutes)
 - Configurable polling interval
 - Outdoor temperature calibration offset
 - Dynamic entity icons based on boiler state
@@ -26,7 +26,7 @@ Custom integration for Home Assistant to monitor **TECH ST-480** and **ST-500** 
 
 ## Requirements
 
-- Home Assistant **2023.6** or newer
+- Home Assistant **2024.12** or newer
 - TECH ST-480 / ST-500 controller with the **ST-500 web module** connected to your local network
 - HTTP access to the web module (default port 80)
 
@@ -57,7 +57,7 @@ Custom integration for Home Assistant to monitor **TECH ST-480** and **ST-500** 
    - **Host** — IP address of the ST-500 web module (e.g. `192.168.1.100`)
    - **Username** — HTTP Basic Auth username (default: `user`)
    - **Password** — HTTP Basic Auth password
-   - **Scan interval** — polling interval in seconds (default: 5)
+   - **Scan interval** — polling interval in seconds (default: 5, minimum: 2)
    - **Outdoor temperature offset** — calibration offset in °C (default: 0.0)
 
 ### Reconfiguration

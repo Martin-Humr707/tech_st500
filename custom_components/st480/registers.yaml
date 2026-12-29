@@ -1,6 +1,6 @@
 # TECH ST-480 + ST-500 web module
 # Parsing: regex key/value, supports CSV and concatenated payloads.
-# Missing keys: keep last-known-good (handled in sensor entity).
+# Missing keys: last value is kept for STALE_AFTER seconds (see coordinator.py).
 
 - key: boiler_state_text
   gt: "500"
@@ -305,7 +305,8 @@
   name_cs: "Stav paliva"
   name_en: "Fuel level"
   unit: "%"
-  device_class: battery
+  device_class: null
+  icon: "mdi:storage-tank"
   state_class: measurement
   transform: { type: scale, div: 512, offset: 0, signed16: false, round: 0 }
 
