@@ -26,7 +26,104 @@
         "title": "Nastavení",
         "data": {
           "scan_interval": "Interval čtení (sekundy)",
-          "outdoor_temp_offset": "Korekce venkovní teploty (°C)"
+          "outdoor_temp_offset": "Korekce venkovní teploty (°C)",
+          "coal_span_kg": "Uhlí mezi „plno“ a „prázdno“ na regulátoru (kg)",
+          "coal_reserve_kg": "Rezerva při „prázdno“ na regulátoru (kg)",
+          "bucket_kg": "Uhlí v jednom kýblu (kg)",
+          "refill_lead_hours": "Kolik hodin před rezervou hlásit „Brzy přiložit“"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "coal_remaining": {
+        "name": "Zbývající uhlí"
+      },
+      "coal_consumed_total": {
+        "name": "Spotřeba uhlí celkem"
+      },
+      "coal_consumed_today": {
+        "name": "Spotřeba uhlí dnes"
+      },
+      "coal_consumed_7_days": {
+        "name": "Spotřeba uhlí za 7 dní"
+      },
+      "coal_consumed_month": {
+        "name": "Spotřeba uhlí tento měsíc"
+      },
+      "coal_hours_to_reserve": {
+        "name": "Čas do rezervy uhlí"
+      },
+      "coal_hours_to_empty": {
+        "name": "Čas do prázdného zásobníku"
+      },
+      "coal_rate": {
+        "name": "Průměrná spotřeba uhlí"
+      },
+      "coal_buckets_to_full": {
+        "name": "Kýblů do plna"
+      },
+      "coal_last_full": {
+        "name": "Naposledy plno"
+      }
+    },
+    "binary_sensor": {
+      "coal_refill_soon": {
+        "name": "Brzy přiložit"
+      },
+      "coal_reserve_reached": {
+        "name": "Uhlí na rezervě"
+      }
+    },
+    "number": {
+      "coal_add_amount": {
+        "name": "Přiloženo uhlí"
+      }
+    },
+    "datetime": {
+      "coal_add_time": {
+        "name": "Přiloženo kdy"
+      }
+    },
+    "button": {
+      "coal_add_save": {
+        "name": "Zapsat přiložené uhlí"
+      },
+      "coal_add_undo": {
+        "name": "Zrušit poslední přiložení"
+      }
+    }
+  },
+  "exceptions": {
+    "coal_no_amount": {
+      "message": "Nejdřív zadej, kolik kg jsi přihodil."
+    },
+    "coal_future": {
+      "message": "Zadaný čas je v budoucnosti."
+    },
+    "coal_before_full": {
+      "message": "Po tomto čase už bylo na regulátoru potvrzeno „plno“, takže tohle uhlí je započtené."
+    },
+    "coal_nothing_to_undo": {
+      "message": "Není co zrušit."
+    },
+    "coal_one_boiler": {
+      "message": "Musí být nastavený a spuštěný právě jeden kotel."
+    }
+  },
+  "services": {
+    "add_coal": {
+      "name": "Přiložit uhlí",
+      "description": "Zapíše uhlí přihozené do zásobníku bez potvrzení „plno“ na regulátoru.",
+      "fields": {
+        "amount": {
+          "name": "Množství",
+          "description": "Přihozené uhlí v kg."
+        },
+        "time": {
+          "name": "Čas",
+          "description": "Kdy bylo přihozeno. Vynech, pokud právě teď."
         }
       }
     }

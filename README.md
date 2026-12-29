@@ -88,6 +88,26 @@ After setup you can adjust the scan interval and outdoor temperature offset anyt
 
 ---
 
+## Coal tracking
+
+The controller computes its fuel level from screw rotation, between the "full" and "empty" points calibrated in its service menu. The integration turns that into kilograms and also covers what the controller does not know: coal added without confirming "full", and the reserve burnt after it reports 0 %.
+
+Set these under **Configure**, they cannot be read from the controller:
+
+| Setting | Default |
+|---------|---------|
+| Coal between controller "full" and "empty" | 225 kg |
+| Coal left at controller "empty" | 25 kg |
+| Coal in one bucket | 20 kg |
+| Announce refill before the reserve | 24 h |
+
+- **Coal added / Coal added at / Save added coal** record coal thrown in without confirming "full", also afterwards. **Undo last added coal** takes the last record back.
+- The same is available to automations and voice as the `st480.add_coal` action (`amount`, optional `time`).
+- Confirming "full" on the controller sets the hopper to full and closes older records.
+- Consumption rate and remaining hours appear after about 6 hours of running. Below 0 % coal is estimated from feeder running time, which is learnt while the level is above 0 %.
+
+---
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).

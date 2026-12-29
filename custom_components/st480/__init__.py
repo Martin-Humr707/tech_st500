@@ -1,9 +1,15 @@
 from __future__ import annotations
 import pathlib
+
+import voluptuous as vol
 import yaml
 
-from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN,
@@ -14,11 +20,44 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     CONF_OUTDOOR_TEMP_OFFSET,
     DEFAULT_OUTDOOR_TEMP_OFFSET,
+    CONF_BUCKET,
+    CONF_COAL_RESERVE,
+    CONF_COAL_SPAN,
+    CONF_REFILL_LEAD,
+    DEFAULT_BUCKET,
+    DEFAULT_COAL_RESERVE,
+    DEFAULT_COAL_SPAN,
+    DEFAULT_REFILL_LEAD,
 )
 from .api import ST480Api
+from .coal import CoalSettings
 from .coordinator import ST480Coordinator
 
-PLATFORMS = ["sensor"]
+PLATFORMS = ["binary_sensor", "button", "datetime", "number", "sensor"]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+ADD_COAL_SCHEMA = vol.Schema({
+    vol.Required("amount"): vol.All(vol.Coerce(float), vol.Range(min=0, min_included=False, max=500)),
+    vol.Optional("time"): cv.datetime,
+})
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    async def add_coal(call: ServiceCall) -> None:
+        coordinators = list(hass.data.get(DOMAIN, {}).values())
+        if len(coordinators) != 1:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="coal_one_boiler"
+            )
+        when = call.data.get("time")
+        # times without a zone are local
+        await coordinators[0].async_add_coal(
+            call.data["amount"], dt_util.as_utc(when) if when else None
+        )
+
+    hass.services.async_register(DOMAIN, "add_coal", add_coal, schema=ADD_COAL_SCHEMA)
+    return True
 
 
 def _read_yaml_file(path: pathlib.Path):
@@ -65,6 +104,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data.get(CONF_OUTDOOR_TEMP_OFFSET, DEFAULT_OUTDOOR_TEMP_OFFSET),
     )
 
+    await coord.async_load_coal(
+        CoalSettings(
+            span=entry.options.get(CONF_COAL_SPAN, DEFAULT_COAL_SPAN),
+            reserve=entry.options.get(CONF_COAL_RESERVE, DEFAULT_COAL_RESERVE),
+            bucket=entry.options.get(CONF_BUCKET, DEFAULT_BUCKET),
+            lead_hours=entry.options.get(CONF_REFILL_LEAD, DEFAULT_REFILL_LEAD),
+        )
+    )
+
     await coord.async_config_entry_first_refresh()
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coord
 
@@ -84,5 +132,6 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        hass.data[DOMAIN].pop(entry.entry_id)
+        coord: ST480Coordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        await coord.async_save_coal()
     return unloaded
