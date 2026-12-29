@@ -1,0 +1,16 @@
+add_coal:
+  fields:
+    amount:
+      required: true
+      example: 40
+      selector:
+        number:
+          min: 1
+          max: 500
+          step: 1
+          mode: box
+          unit_of_measurement: kg
+    time:
+      example: "2026-12-28 18:05:00"
+      selector:
+        datetime:

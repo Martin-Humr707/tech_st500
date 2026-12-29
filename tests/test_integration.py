@@ -8,7 +8,9 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.st480.api import parse_pairs
@@ -148,3 +150,68 @@ async def test_config_flow(hass):
     flow = await start()
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], DATA)
     assert result["reason"] == "already_configured"
+
+
+def _coal(hass, platform, key):
+    eid = er.async_get(hass).async_get_entity_id(platform, DOMAIN, f"{HOST}_{key}")
+    assert eid, key
+    return eid
+
+
+async def test_coal_form(hass):
+    entry = await _setup(hass)
+    remaining = _coal(hass, "sensor", "coal_remaining")
+    amount = _coal(hass, "number", "coal_add_amount")
+    save = {"entity_id": _coal(hass, "button", "coal_add_save")}
+    assert float(hass.states.get(remaining).state) == 137.5
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call("button", "press", save, blocking=True)
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": amount, "value": 40}, blocking=True
+    )
+    yesterday = dt_util.now() - timedelta(days=1)
+    await hass.services.async_call(
+        "datetime", "set_value",
+        {"entity_id": _coal(hass, "datetime", "coal_add_time"), "datetime": yesterday},
+        blocking=True,
+    )
+    await hass.services.async_call("button", "press", save, blocking=True)
+    assert float(hass.states.get(remaining).state) == 177.5
+    assert float(hass.states.get(amount).state) == 0
+    coal = hass.data[DOMAIN][entry.entry_id].coal
+    assert coal.additions[0]["ts"] == pytest.approx(yesterday.timestamp(), abs=1)
+
+    # settings changes and reloads keep the record
+    with patch(POST, return_value=FULL):
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert float(hass.states.get(remaining).state) == 177.5
+
+    await hass.services.async_call(
+        "button", "press", {"entity_id": _coal(hass, "button", "coal_add_undo")}, blocking=True
+    )
+    assert float(hass.states.get(remaining).state) == 137.5
+
+
+async def test_coal_action(hass):
+    entry = await _setup(hass)
+    await hass.services.async_call(DOMAIN, "add_coal", {"amount": 20}, blocking=True)
+    local = (dt_util.now() - timedelta(hours=3)).replace(microsecond=0)
+    await hass.services.async_call(
+        DOMAIN, "add_coal",
+        {"amount": 20, "time": local.replace(tzinfo=None).isoformat(" ")}, blocking=True,
+    )
+    coal = hass.data[DOMAIN][entry.entry_id].coal
+    assert coal.added == 40
+    assert coal.additions[1]["ts"] == local.timestamp()
+
+
+async def test_coal_failure_keeps_boiler_sensors(hass, caplog):
+    entry = await _setup(hass)
+    coord = hass.data[DOMAIN][entry.entry_id]
+    with patch.object(coord.coal, "process", side_effect=ValueError), patch(POST, return_value=FULL):
+        await coord.async_refresh()
+    assert coord.last_update_success
+    caplog.clear()

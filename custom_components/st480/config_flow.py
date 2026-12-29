@@ -18,10 +18,25 @@ from .const import (
     MIN_SCAN_INTERVAL,
     CONF_OUTDOOR_TEMP_OFFSET,
     DEFAULT_OUTDOOR_TEMP_OFFSET,
+    CONF_BUCKET,
+    CONF_COAL_RESERVE,
+    CONF_COAL_SPAN,
+    CONF_REFILL_LEAD,
+    DEFAULT_BUCKET,
+    DEFAULT_COAL_RESERVE,
+    DEFAULT_COAL_SPAN,
+    DEFAULT_REFILL_LEAD,
 )
 from .api import ST480Api, parse_pairs
 
 _LOGGER = logging.getLogger(__name__)
+
+COAL_OPTIONS = {
+    CONF_COAL_SPAN: (DEFAULT_COAL_SPAN, 1),
+    CONF_COAL_RESERVE: (DEFAULT_COAL_RESERVE, 0),
+    CONF_BUCKET: (DEFAULT_BUCKET, 1),
+    CONF_REFILL_LEAD: (DEFAULT_REFILL_LEAD, 0),
+}
 
 SCAN_INTERVAL = vol.All(vol.Coerce(int), vol.Range(min=MIN_SCAN_INTERVAL))
 
@@ -89,6 +104,12 @@ class ST480OptionsFlow(OptionsFlow):
         schema = vol.Schema({
             vol.Optional(CONF_SCAN_INTERVAL, default=current_interval): SCAN_INTERVAL,
             vol.Optional(CONF_OUTDOOR_TEMP_OFFSET, default=current_offset): vol.Coerce(float),
+            **{
+                vol.Optional(key, default=self.config_entry.options.get(key, default)): vol.All(
+                    vol.Coerce(float), vol.Range(min=minimum)
+                )
+                for key, (default, minimum) in COAL_OPTIONS.items()
+            },
         })
 
         return self.async_show_form(step_id="init", data_schema=schema)

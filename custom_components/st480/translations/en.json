@@ -26,7 +26,104 @@
         "title": "Settings",
         "data": {
           "scan_interval": "Polling interval (seconds)",
-          "outdoor_temp_offset": "Outdoor temperature offset (°C)"
+          "outdoor_temp_offset": "Outdoor temperature offset (°C)",
+          "coal_span_kg": "Coal between controller \"full\" and \"empty\" (kg)",
+          "coal_reserve_kg": "Coal left at controller \"empty\" (kg)",
+          "bucket_kg": "Coal in one bucket (kg)",
+          "refill_lead_hours": "Announce refill this many hours before the reserve"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "coal_remaining": {
+        "name": "Coal remaining"
+      },
+      "coal_consumed_total": {
+        "name": "Coal consumed total"
+      },
+      "coal_consumed_today": {
+        "name": "Coal consumed today"
+      },
+      "coal_consumed_7_days": {
+        "name": "Coal consumed in 7 days"
+      },
+      "coal_consumed_month": {
+        "name": "Coal consumed this month"
+      },
+      "coal_hours_to_reserve": {
+        "name": "Time to coal reserve"
+      },
+      "coal_hours_to_empty": {
+        "name": "Time to empty hopper"
+      },
+      "coal_rate": {
+        "name": "Coal consumption rate"
+      },
+      "coal_buckets_to_full": {
+        "name": "Coal buckets to full"
+      },
+      "coal_last_full": {
+        "name": "Last full refill"
+      }
+    },
+    "binary_sensor": {
+      "coal_refill_soon": {
+        "name": "Coal refill soon"
+      },
+      "coal_reserve_reached": {
+        "name": "Coal reserve reached"
+      }
+    },
+    "number": {
+      "coal_add_amount": {
+        "name": "Coal added"
+      }
+    },
+    "datetime": {
+      "coal_add_time": {
+        "name": "Coal added at"
+      }
+    },
+    "button": {
+      "coal_add_save": {
+        "name": "Save added coal"
+      },
+      "coal_add_undo": {
+        "name": "Undo last added coal"
+      }
+    }
+  },
+  "exceptions": {
+    "coal_no_amount": {
+      "message": "Enter the amount of coal in kg first."
+    },
+    "coal_future": {
+      "message": "The time is in the future."
+    },
+    "coal_before_full": {
+      "message": "The hopper was confirmed full after that time, so this coal is already counted."
+    },
+    "coal_nothing_to_undo": {
+      "message": "There is no added coal to undo."
+    },
+    "coal_one_boiler": {
+      "message": "Exactly one boiler must be set up and running."
+    }
+  },
+  "services": {
+    "add_coal": {
+      "name": "Add coal",
+      "description": "Records coal added to the hopper without confirming \"full\" on the controller.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "Coal added in kg."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was added. Leave out for now."
         }
       }
     }
